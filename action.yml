@@ -44,15 +44,18 @@ inputs:
   required-checks:
     description: "Read the default branch's required checks: a control enforces only if its check must pass to merge (optional)"
     required: false
+  compare:
+    description: 'Report only what this change makes worse than the given git ref, and fail only on that; e.g. the pull request base SHA (optional)'
+    required: false
   token:
-    description: 'Token for reading the merge settings with required-checks; read-only use (optional)'
+    description: 'Token for reading the merge settings with required-checks, and the compare base; read-only use (optional)'
     required: false
     default: ${{ github.token }}
 
 runs:
   using: "docker"
-  # zanadir 0.32.0, by digest: a tag on Docker Hub can be moved, a digest cannot.
-  image: "docker://mustachecase/zanadir@sha256:5a231193882711244c89879002e800a71a08afc6b2e4c1597fee1681f0487963"
+  # zanadir 0.33.0, by digest: a tag on Docker Hub can be moved, a digest cannot.
+  image: "docker://mustachecase/zanadir@sha256:cb885d9fc9e9c7bc63e1b91b31d47990b4f737813eaaf1464a19babeba26e7fc"
   env:
     GITHUB_TOKEN: ${{ inputs.token }}
   args:
@@ -73,6 +76,8 @@ runs:
     - ${{ inputs.fail-on }}
     - ${{ inputs.baseline && '--baseline' }}
     - ${{ inputs.baseline }}
+    - ${{ inputs.compare && '--compare' }}
+    - ${{ inputs.compare }}
     - ${{ inputs.debug == 'true' && '--debug' || '' }}
     - ${{ inputs.enforce == 'true' && '--enforce' || '' }}
     - ${{ inputs.write-baseline == 'true' && '--write-baseline' || '' }}
