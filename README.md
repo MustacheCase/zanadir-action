@@ -2,9 +2,48 @@
 
 GitHub Action for [zanadir](https://github.com/MustacheCase/zanadir) — it scans a
 repository's CI configuration and reports the categories of tooling it is
-missing, with concrete suggestions for each.
+missing, with concrete suggestions for each. On a pull request it can report
+only what the change makes worse, and fail only then.
 
 ## Usage
+
+### Guarding pull requests
+
+The recommended setup. `compare` checks one change instead of the whole
+repository: it scans the pull request and its base, and reports only what got
+worse — a category that lost every tool, or a control that can no longer fail
+the build. The job fails only then, so it can be a required check from day
+one, without first closing every gap the repository already has.
+
+```yaml
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  ci-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: mustachecase/zanadir-action@v1.43
+        with:
+          dir: .
+          compare: ${{ github.event.pull_request.base.sha }}
+```
+
+```
+1 CI regression against 3f2c9e1d0b7a4c6e8f9a1b2c3d4e5f6a7b8c9d0e:
+  SCA was enforcing, now advisory (.github/workflows/ci.yml): remove `continue-on-error: true` from the step.
+```
+
+The base is read from GitHub with the job's `github.token`. `compare` does
+not combine with `enforce`, `fail-on`, `fail-on-weakened`, `baseline`,
+`write-baseline`, `badge` or SARIF output.
+
+### Report on the whole repository
+
+To see every gap, not only the ones a change introduces:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -160,40 +199,6 @@ and fail only on new ones:
 
 Generate that file once with `write-baseline: true`, or locally with
 `zanadir scan --dir . --write-baseline`, and commit it.
-
-### Guarding pull requests
-
-`compare` checks one change instead of the whole repository: it scans the
-pull request and its base, and reports only what got worse — a category that
-lost every tool, or a control that can no longer fail the build. The job
-fails only then, so it can be a required check from day one, without first
-closing every gap the repository already has.
-
-```yaml
-on: [pull_request]
-permissions:
-  contents: read
-jobs:
-  ci-guard:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: mustachecase/zanadir-action@v1.43
-        with:
-          dir: .
-          compare: ${{ github.event.pull_request.base.sha }}
-```
-
-```
-1 CI regression against 3f2c9e1d0b7a4c6e8f9a1b2c3d4e5f6a7b8c9d0e:
-  SCA was enforcing, now advisory (.github/workflows/ci.yml): remove `continue-on-error: true` from the step.
-```
-
-The base is read from GitHub with the job's `github.token`. `compare` does
-not combine with `enforce`, `fail-on`, `fail-on-weakened`, `baseline`,
-`write-baseline`, `badge` or SARIF output.
 
 ## Categories
 
