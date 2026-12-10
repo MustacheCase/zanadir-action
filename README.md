@@ -11,7 +11,7 @@ missing, with concrete suggestions for each.
   with:
     fetch-depth: 0
 
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
 ```
@@ -52,7 +52,7 @@ branch's rulesets and branch protection, so a control enforces only when its
 check must pass, or when code scanning blocks a merge on its alerts:
 
 ```yaml
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
     required-checks: true
@@ -84,7 +84,8 @@ repositories too.
 | `debug` | Verbose logging | `false` |
 | `config` | YAML file of settings and custom rules; an input set here wins over the file | none |
 | `required-checks` | Grade controls against the checks the default branch requires to merge | `false` |
-| `token` | Token for reading the merge settings with `required-checks` | `github.token` |
+| `compare` | Report only what the change makes worse than this git ref, and fail only on that | none |
+| `token` | Token for reading the merge settings with `required-checks`, and the `compare` base | `github.token` |
 
 ## Config file and custom rules
 
@@ -103,7 +104,7 @@ rules:
 ```
 
 ```yaml
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
     config: .zanadir.yml
@@ -120,7 +121,7 @@ Emit SARIF to a file and hand it to `upload-sarif`, and uncovered categories
 appear in the repository's **Security** tab alongside your other scanners:
 
 ```yaml
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
     output: sarif
@@ -140,7 +141,7 @@ shell, and redirecting would also capture the debug log into the report.
 `fail-on` blocks only the categories you care about:
 
 ```yaml
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
     fail-on: SAST,Secrets Detection
@@ -150,7 +151,7 @@ To adopt enforcement on an existing repository, record today's gaps as accepted
 and fail only on new ones:
 
 ```yaml
-- uses: mustachecase/zanadir-action@v1.42
+- uses: mustachecase/zanadir-action@v1.43
   with:
     dir: .
     enforce: true
@@ -159,6 +160,40 @@ and fail only on new ones:
 
 Generate that file once with `write-baseline: true`, or locally with
 `zanadir scan --dir . --write-baseline`, and commit it.
+
+### Guarding pull requests
+
+`compare` checks one change instead of the whole repository: it scans the
+pull request and its base, and reports only what got worse — a category that
+lost every tool, or a control that can no longer fail the build. The job
+fails only then, so it can be a required check from day one, without first
+closing every gap the repository already has.
+
+```yaml
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  ci-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: mustachecase/zanadir-action@v1.43
+        with:
+          dir: .
+          compare: ${{ github.event.pull_request.base.sha }}
+```
+
+```
+1 CI regression against 3f2c9e1d0b7a4c6e8f9a1b2c3d4e5f6a7b8c9d0e:
+  SCA was enforcing, now advisory (.github/workflows/ci.yml): remove `continue-on-error: true` from the step.
+```
+
+The base is read from GitHub with the job's `github.token`. `compare` does
+not combine with `enforce`, `fail-on`, `fail-on-weakened`, `baseline`,
+`write-baseline`, `badge` or SARIF output.
 
 ## Categories
 
@@ -175,5 +210,5 @@ format. The report says which.
 ## Versioning
 
 Each release pins a specific zanadir image, so the action's behaviour only
-changes when you bump it. `v1.42` runs `zanadir:0.32.0`, pinned by its digest, so
+changes when you bump it. `v1.43` runs `zanadir:0.33.0`, pinned by its digest, so
 the image cannot change under a version either.
