@@ -106,6 +106,18 @@ Merge settings for main:
 It uses the job's `github.token`, read-only, so it works on private
 repositories too.
 
+## What a scan can see
+
+- **A plain scan reads only the files under `dir`.** It gets no token and
+  makes no network requests; the action's CI runs it with networking off. It
+  writes only the `output-file` and `badge` you name, posts nothing, and
+  fails the job only if you set `enforce`, `fail-on` or `fail-on-weakened`.
+- **The `token` goes to zanadir only when it needs GitHub's API:** with
+  `required-checks` or `compare`, or with a `config` file, which can turn
+  `required-checks` on. It is used read-only.
+- **The image is pinned by digest,** so a version of this action always runs
+  the same zanadir.
+
 ## Inputs
 
 | Input | Description | Default |
@@ -124,7 +136,7 @@ repositories too.
 | `config` | YAML file of settings and custom rules; an input set here wins over the file | none |
 | `required-checks` | Grade controls against the checks the default branch requires to merge | `false` |
 | `compare` | Report only what the change makes worse than this git ref, and fail only on that | none |
-| `token` | Token for reading the merge settings with `required-checks`, and the `compare` base | `github.token` |
+| `token` | Token for reading the merge settings with `required-checks`, and the `compare` base; passed to zanadir only when `required-checks`, `compare` or `config` is set | `github.token` |
 
 ## Config file and custom rules
 

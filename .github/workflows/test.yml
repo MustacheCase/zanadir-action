@@ -29,3 +29,23 @@ jobs:
 
       - name: Check the report
         run: jq -e '.score.total > 0' report.json
+
+  # A plain scan needs neither a token nor the network: the pinned image runs
+  # on this checkout with networking off and no token in its environment.
+  offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan with no network and no token
+        run: |
+          image=$(sed -n 's|^  image: "docker://\(.*\)"$|\1|p' action.yml)
+          test -n "$image"
+          docker pull --quiet "$image"
+          docker run --rm --network none -v "$PWD:/repo:ro" "$image" scan --dir /repo --output json > report.json
+          jq -e '.score.total > 0' report.json

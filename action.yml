@@ -48,7 +48,7 @@ inputs:
     description: 'Report only what this change makes worse than the given git ref, and fail only on that; e.g. the pull request base SHA (optional)'
     required: false
   token:
-    description: 'Token for reading the merge settings with required-checks, and the compare base; read-only use (optional)'
+    description: 'Token for reading the merge settings with required-checks, and the compare base; read-only use. Passed only with required-checks, compare or config (optional)'
     required: false
     default: ${{ github.token }}
 
@@ -56,8 +56,10 @@ runs:
   using: "docker"
   # zanadir 0.34.0, by digest: a tag on Docker Hub can be moved, a digest cannot.
   image: "docker://mustachecase/zanadir@sha256:d76e250df8d3d67a3cc513688bf8d8e3a784d46f4e1c4c8eb63f12acb551fd34"
+  # A plain scan reads only the checkout, so it gets no token. A config file
+  # can turn on required-checks, so one gets the token too.
   env:
-    GITHUB_TOKEN: ${{ inputs.token }}
+    GITHUB_TOKEN: ${{ (inputs.required-checks == 'true' || inputs.compare || inputs.config) && inputs.token || '' }}
   args:
     - "scan"
     - "--dir"
