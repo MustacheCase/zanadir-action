@@ -54,8 +54,8 @@ inputs:
 
 runs:
   using: "docker"
-  # zanadir 0.33.0, by digest: a tag on Docker Hub can be moved, a digest cannot.
-  image: "docker://mustachecase/zanadir@sha256:cb885d9fc9e9c7bc63e1b91b31d47990b4f737813eaaf1464a19babeba26e7fc"
+  # zanadir 0.34.0, by digest: a tag on Docker Hub can be moved, a digest cannot.
+  image: "docker://mustachecase/zanadir@sha256:d76e250df8d3d67a3cc513688bf8d8e3a784d46f4e1c4c8eb63f12acb551fd34"
   env:
     GITHUB_TOKEN: ${{ inputs.token }}
   args:
